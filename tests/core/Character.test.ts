@@ -58,7 +58,33 @@ describe("Character", () => {
     character.takeDamage(8);
 
     expect(character.getCurrentHealth()).toBe(97);
-    expect(character.getInfo()).toContain("Броня: 0");
+    expect(character.getInfo()).toContain("Броня: 5");
+  });
+
+  it("applies flat armor before percentage resistance and keeps armor intact", () => {
+    const resistantDataSource: CharacterDataSource = {
+      ...dataSource,
+      getCharactersData: () => ({
+        Warrior: {
+          ...dataSource.getCharactersData().Warrior,
+          resistance: 0.2,
+        },
+      }),
+    };
+    const character = new Character("Armored", "Warrior", resistantDataSource);
+    character.equipItem("shield");
+
+    character.takeDamage(20);
+
+    expect(character.getCurrentHealth()).toBe(88);
+    expect(character.getArmor()).toBe(5);
+    expect(character.getResistance()).toBe(0.2);
+  });
+
+  it("rejects negative healing", () => {
+    const character = new Character("Hero", "Warrior", dataSource);
+
+    expect(() => character.heal(-1)).toThrow("Лікування має бути невід'ємним числом.");
   });
 
   it("restores a character from a snapshot", () => {

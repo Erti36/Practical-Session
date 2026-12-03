@@ -7,7 +7,96 @@ import { ConsoleDisplay } from "./infra/display/ConsoleDisplay";
 import { GenshinApiClient } from "./infra/webapi/GenshinApiClient";
 import { GenshinApiDataSource } from "./infra/webapi/GenshinApiDataSource";
 import { DataManager } from "./infra/data/DataManager";
+import { CommandIO } from "./cli/CommandIO";
 import * as path from "path";
+
+async function runTurnBasedBattle(
+  initialGame: Game,
+  io: CommandIO,
+  dataManager: DataManager,
+  dataSource: GenshinApiDataSource,
+  display: ConsoleDisplay,
+  gameFile: string
+): Promise<void> {
+  let game = initialGame;
+  io.output("Покроковий бій. Введіть 'help' для перегляду команд.");
+
+  while (true) {
+    const command = (await io.question("battle> ")).trim().toLowerCase();
+    if (command === "exit") {
+      return;
+    }
+    if (command === "help") {
+      io.output("Команди: turn, status, history, save, load, help, exit.");
+      io.output("turn виконує одну дію; персонаж, ціль і здібність вводяться окремо.");
+      continue;
+    }
+    if (command === "status") {
+      game.getStatus().forEach((status) => io.output(status));
+      continue;
+    }
+    if (command === "history") {
+      const history = game.getHistory();
+      if (history.length === 0) {
+        io.output("Історія бою порожня.");
+      } else {
+        history.forEach((action) =>
+          io.output(`Хід ${action.turn}: ${action.result}`)
+        );
+      }
+      continue;
+    }
+    if (command === "save") {
+      try {
+        dataManager.saveGameState(gameFile, game.toSnapshot());
+        io.output(`Стан гри збережено у '${gameFile}'.`);
+      } catch (error) {
+        io.output(`Не вдалося зберегти гру: ${error instanceof Error ? error.message : String(error)}`);
+      }
+      continue;
+    }
+    if (command === "load") {
+      try {
+        game = Game.fromSnapshot(
+          dataManager.loadGameState(gameFile),
+          dataSource,
+          display
+        );
+        io.output(`Стан гри завантажено з '${gameFile}'.`);
+      } catch (error) {
+        io.output(`Не вдалося завантажити гру: ${error instanceof Error ? error.message : String(error)}`);
+      }
+      continue;
+    }
+    if (command === "turn") {
+      if (game.isFinished()) {
+        io.output("Битва завершена.");
+        continue;
+      }
+
+      const names = game.getCharacterNames();
+      io.output(`Персонажі: ${names.join(", ")}`);
+      const attacker = await io.question("Хто виконує хід? ");
+      const target = await io.question("Ціль? ");
+      try {
+        const abilities = game.getAbilityNames(attacker);
+        io.output(`Здібності ${attacker}: ${abilities.join(", ")}`);
+        const ability = await io.question("Здібність? ");
+        game.performTurn(attacker, target, ability);
+      } catch (error) {
+        io.output(`Не вдалося виконати хід: ${error instanceof Error ? error.message : String(error)}`);
+        continue;
+      }
+      try {
+        dataManager.saveGameState(gameFile, game.toSnapshot());
+      } catch (error) {
+        io.output(`Хід виконано, але зберегти гру не вдалося: ${error instanceof Error ? error.message : String(error)}`);
+      }
+      continue;
+    }
+    io.output("Невідома команда. Введіть 'help'.");
+  }
+}
 
 async function main() {
   const args = process.argv.slice(2);
@@ -29,7 +118,7 @@ async function main() {
       "Оберіть режим роботи програми:\n" +
       "1. text (Текстовий редактор)\n" +
       "2. chars (Персонажі та CLI)\n" +
-      "3. battle (Автоматична битва персонажів)\n" +
+      "3. battle (Покрокова битва персонажів)\n" +
       "Введіть [text/chars/battle]: "
     );
     mode = mode.toLowerCase();
@@ -58,11 +147,16 @@ async function main() {
     const charsInterpreter = new CharactersInterpreter(
       presenter,
       apiDataSource,
-      (characters) => {
+      async (characters) => {
         const game = new Game(characters, apiDataSource, display);
-        game.start();
-        dataManager.saveGameState(gameFile, game.toSnapshot());
-        presenter.output(`Результати битви збережено у '${gameFile}'.`);
+        await runTurnBasedBattle(
+          game,
+          presenter,
+          dataManager,
+          apiDataSource,
+          display,
+          gameFile
+        );
       }
     );
     await charsInterpreter.loadRoster();
@@ -122,10 +216,16 @@ async function main() {
         presenter.output(character.equipItem(weaponName));
       }
 
-      presenter.close();
       const game = new Game(characters, apiDataSource, display);
-      game.start();
-      dataManager.saveGameState(gameFile, game.toSnapshot());
+      await runTurnBasedBattle(
+        game,
+        presenter,
+        dataManager,
+        apiDataSource,
+        display,
+        gameFile
+      );
+      presenter.close();
     } catch (error) {
       presenter.output(
         `Не вдалося підготувати битву: ${error instanceof Error ? error.message : String(error)}`

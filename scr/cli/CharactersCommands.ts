@@ -10,14 +10,14 @@ export class CommandsInterpreter {
   private presenter: CommandIO;
   private readonly apiDataSource: GenshinApiDataSource;
   private readonly characterTextPresenter = new CharacterTextPresenter();
-  private readonly startBattle?: (characters: Character[]) => void;
+  private readonly startBattle?: (characters: Character[]) => void | Promise<void>;
   private readonly dataManager = new DataManager();
   private readonly rosterFile = path.join(process.cwd(), "game-state", "characters.json");
 
   constructor(
     presenter: CommandIO,
     apiDataSource: GenshinApiDataSource,
-    startBattle?: (characters: Character[]) => void
+    startBattle?: (characters: Character[]) => void | Promise<void>
   ) {
     this.presenter = presenter;
     this.apiDataSource = apiDataSource;
@@ -192,8 +192,8 @@ export class CommandsInterpreter {
     const selectedCharacters = selected.filter(
       (character): character is Character => character !== undefined
     );
-    this.startBattle(selectedCharacters);
-    return false;
+    await this.startBattle(selectedCharacters);
+    return true;
   }
 
   private saveRoster(): void {

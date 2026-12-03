@@ -70,6 +70,36 @@ describe("Game", () => {
     ).toThrow("Некоректний номер раунду.");
   });
 
+  it("executes a requested turn, records history, and rejects invalid actors", () => {
+    const display: Display = {
+      showMessage: jest.fn(),
+      showError: jest.fn(),
+      showHeader: jest.fn(),
+    };
+    const attacker = new Character("Attacker", "Warrior", dataSource);
+    const target = new Character("Target", "Warrior", dataSource);
+    const game = new Game([attacker, target], dataSource, display);
+
+    expect(game.performTurn("Attacker", "Target", "Finish")).toContain(
+      "завдаючи 100 шкоди"
+    );
+    expect(game.isFinished()).toBe(true);
+    expect(game.getHistory()).toEqual([
+      {
+        turn: 1,
+        attacker: "Attacker",
+        target: "Target",
+        ability: "Finish",
+        result: expect.any(String),
+      },
+    ]);
+    const restoredGame = Game.fromSnapshot(game.toSnapshot(), dataSource, display);
+    expect(restoredGame.getHistory()).toEqual(game.getHistory());
+    expect(() => game.performTurn("Target", "Attacker", "Finish")).toThrow(
+      "Битва вже завершена."
+    );
+  });
+
   it("uses the configured combat strategy and notifies subscribed observers", () => {
     const display: Display = {
       showMessage: jest.fn(),

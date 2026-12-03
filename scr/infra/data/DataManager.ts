@@ -24,6 +24,11 @@ function isCharacterSnapshot(value: unknown): value is CharacterSnapshot {
     typeof value.armor === "number" &&
     Number.isFinite(value.armor) &&
     value.armor >= 0 &&
+    (value.resistance === undefined ||
+      (typeof value.resistance === "number" &&
+        Number.isFinite(value.resistance) &&
+        value.resistance >= 0 &&
+        value.resistance <= 1)) &&
     (value.equippedItems === undefined ||
       (Array.isArray(value.equippedItems) &&
         value.equippedItems.every((item) => typeof item === "string")))
@@ -37,7 +42,24 @@ function isGameSnapshot(value: unknown): value is GameSnapshot {
     Number.isInteger(value.round) &&
     value.round >= 1 &&
     Array.isArray(value.characters) &&
-    value.characters.every(isCharacterSnapshot)
+    value.characters.every(isCharacterSnapshot) &&
+    (value.turnNumber === undefined ||
+      (typeof value.turnNumber === "number" &&
+        Number.isInteger(value.turnNumber) &&
+        value.turnNumber >= 1)) &&
+    (value.history === undefined ||
+      (Array.isArray(value.history) &&
+        value.history.every(
+          (action) =>
+            isRecord(action) &&
+            typeof action.turn === "number" &&
+            Number.isInteger(action.turn) &&
+            action.turn >= 1 &&
+            typeof action.attacker === "string" &&
+            typeof action.target === "string" &&
+            typeof action.ability === "string" &&
+            typeof action.result === "string"
+        )))
   );
 }
 

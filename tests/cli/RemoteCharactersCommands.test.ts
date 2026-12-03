@@ -101,7 +101,7 @@ describe("Remote character commands", () => {
     expect(io.messages.some((message) => message.includes("HP: 300/300"))).toBe(true);
 
     io.setAnswers(["Albedo, Amber"]);
-    expect(await commands.handleCommand("battle")).toBe(false);
+    expect(await commands.handleCommand("battle")).toBe(true);
     expect(battleRoster).toEqual(["Albedo", "Amber"]);
   });
 });

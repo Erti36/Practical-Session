@@ -3,6 +3,7 @@ export type AbilityData = [number, string, string];
 export interface CharacterClassConfig {
   health: number;
   strength: number;
+  resistance?: number;
   abilities: Record<string, AbilityData>;
   description?: string;
   abilityDescriptions?: Record<string, string>;

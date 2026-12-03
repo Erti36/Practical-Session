@@ -16,6 +16,16 @@ describe("DataManager", () => {
         equippedItems: ["Harbinger of Dawn"],
       },
     ],
+    turnNumber: 3,
+    history: [
+      {
+        turn: 2,
+        attacker: "Albedo",
+        target: "Amber",
+        ability: "Solar Isotoma",
+        result: "Albedo attacks Amber.",
+      },
+    ],
   };
 
     expect(
@@ -28,6 +38,11 @@ describe("DataManager", () => {
 
     expect(() =>
       dataManager.deserializeGameState('{"round":0,"characters":[]}')
+    ).toThrow(/некоректний стан гри/i);
+    expect(() =>
+      dataManager.deserializeGameState(
+        '{"round":1,"characters":[],"history":[{"turn":0}]}'
+      )
     ).toThrow(/некоректний стан гри/i);
     expect(() => dataManager.deserializeGameState("{")).toThrow(SyntaxError);
   });
