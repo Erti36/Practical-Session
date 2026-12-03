@@ -9,6 +9,22 @@ import { GenshinApiDataSource } from "./infra/webapi/GenshinApiDataSource";
 import { DataManager } from "./infra/data/DataManager";
 import { CommandIO } from "./cli/CommandIO";
 import * as path from "path";
+import * as fs from "fs";
+
+async function restoreGame(
+  gameFile: string,
+  dataManager: DataManager,
+  dataSource: GenshinApiDataSource,
+  display: ConsoleDisplay
+): Promise<Game> {
+  const snapshot = dataManager.loadGameState(gameFile);
+  for (const character of snapshot.characters) {
+    if (character.apiId) {
+      await dataSource.loadCharacter(character.apiId);
+    }
+  }
+  return Game.fromSnapshot(snapshot, dataSource, display);
+}
 
 async function runTurnBasedBattle(
   initialGame: Game,
@@ -57,11 +73,7 @@ async function runTurnBasedBattle(
     }
     if (command === "load") {
       try {
-        game = Game.fromSnapshot(
-          dataManager.loadGameState(gameFile),
-          dataSource,
-          display
-        );
+        game = await restoreGame(gameFile, dataManager, dataSource, display);
         io.output(`Стан гри завантажено з '${gameFile}'.`);
       } catch (error) {
         io.output(`Не вдалося завантажити гру: ${error instanceof Error ? error.message : String(error)}`);
@@ -173,50 +185,69 @@ async function main() {
   else if (mode === "battle" || mode === "3") {
     const apiDataSource = new GenshinApiDataSource(new GenshinApiClient());
     try {
-      const availableIds = await apiDataSource.getCharacterIds();
-      presenter.output(`Персонажі в Genshin API: ${availableIds.join(", ")}`);
-      const selection = await presenter.question(
-        "Виберіть щонайменше двох персонажів (ID через кому): "
-      );
-      const ids = selection
-        .split(",")
-        .map((id) => id.trim())
-        .filter(Boolean);
-
-      if (ids.length < 2 || new Set(ids).size !== ids.length) {
-        presenter.output("Помилка: потрібні ID щонайменше двох різних персонажів.");
-        presenter.close();
-        return;
-      }
-
-      const characters = await Promise.all(
-        ids.map(async (id) => {
-          const characterName = await apiDataSource.loadCharacter(id);
-          return new Character(characterName, characterName, apiDataSource);
-        })
-      );
-
-      const weaponIds = await apiDataSource.getWeaponIds();
-      presenter.output(`Зброя в Genshin API: ${weaponIds.join(", ")}`);
-      for (const character of characters) {
-        const weaponId = await presenter.question(
-          `Зброя для ${character.getName()} (ID, Enter щоб пропустити): `
+      let game: Game | undefined;
+      if (fs.existsSync(gameFile)) {
+        const resume = await presenter.question(
+          "Знайдено останнє збереження. Продовжити гру? (y/n): "
         );
-        if (!weaponId.trim()) {
-          continue;
+        if (resume.trim().toLowerCase() === "y") {
+          game = await restoreGame(
+            gameFile,
+            dataManager,
+            apiDataSource,
+            display
+          );
+          presenter.output("Останнє збереження гри відновлено.");
         }
-
-        const selectedWeaponId = weaponId.trim();
-        if (!weaponIds.includes(selectedWeaponId)) {
-          presenter.output(`Зброю з ID '${selectedWeaponId}' не знайдено у списку.`);
-          continue;
-        }
-
-        const weaponName = await apiDataSource.loadWeapon(selectedWeaponId);
-        presenter.output(character.equipItem(weaponName));
       }
 
-      const game = new Game(characters, apiDataSource, display);
+      if (!game) {
+        const availableIds = await apiDataSource.getCharacterIds();
+        presenter.output(`Персонажі в Genshin API: ${availableIds.join(", ")}`);
+        const selection = await presenter.question(
+          "Виберіть щонайменше двох персонажів (ID через кому): "
+        );
+        const ids = selection
+          .split(",")
+          .map((id) => id.trim())
+          .filter(Boolean);
+
+        if (ids.length < 2 || new Set(ids).size !== ids.length) {
+          presenter.output("Помилка: потрібні ID щонайменше двох різних персонажів.");
+          presenter.close();
+          return;
+        }
+
+        const characters = await Promise.all(
+          ids.map(async (id) => {
+            const characterName = await apiDataSource.loadCharacter(id);
+            return new Character(characterName, characterName, apiDataSource, id);
+          })
+        );
+
+        const weaponIds = await apiDataSource.getWeaponIds();
+        presenter.output(`Зброя в Genshin API: ${weaponIds.join(", ")}`);
+        for (const character of characters) {
+          const weaponId = await presenter.question(
+            `Зброя для ${character.getName()} (ID, Enter щоб пропустити): `
+          );
+          if (!weaponId.trim()) {
+            continue;
+          }
+
+          const selectedWeaponId = weaponId.trim();
+          if (!weaponIds.includes(selectedWeaponId)) {
+            presenter.output(`Зброю з ID '${selectedWeaponId}' не знайдено у списку.`);
+            continue;
+          }
+
+          const weaponName = await apiDataSource.loadWeapon(selectedWeaponId);
+          presenter.output(character.equipItem(weaponName));
+        }
+
+        game = new Game(characters, apiDataSource, display);
+      }
+
       await runTurnBasedBattle(
         game,
         presenter,

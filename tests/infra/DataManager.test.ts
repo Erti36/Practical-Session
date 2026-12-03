@@ -1,4 +1,7 @@
 import { DataManager } from "../../scr/infra/data/DataManager";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
 
 describe("DataManager", () => {
   it("round-trips valid game state", () => {
@@ -45,5 +48,33 @@ describe("DataManager", () => {
       )
     ).toThrow(/некоректний стан гри/i);
     expect(() => dataManager.deserializeGameState("{")).toThrow(SyntaxError);
+  });
+
+  it("persists game state and the user character roster in files", () => {
+    const dataManager = new DataManager();
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "game-state-"));
+    const gameFile = path.join(directory, "game.json");
+    const rosterFile = path.join(directory, "characters.json");
+    const state = { round: 2, characters: [] };
+    const roster = [
+      {
+        name: "Player",
+        characterClass: "Hero",
+        maxHealth: 100,
+        currentHealth: 75,
+        strength: 10,
+        armor: 0,
+      },
+    ];
+
+    try {
+      dataManager.saveGameState(gameFile, state);
+      dataManager.saveCharacterRoster(rosterFile, roster);
+
+      expect(dataManager.loadGameState(gameFile)).toEqual(state);
+      expect(dataManager.loadCharacterRoster(rosterFile)).toEqual(roster);
+    } finally {
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
   });
 });

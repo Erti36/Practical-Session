@@ -99,7 +99,8 @@ describe("GenshinApiClient", () => {
       });
     };
     const dataSource = new GenshinApiDataSource(
-      new GenshinApiClient("https://example.test", fetcher)
+      new GenshinApiClient("https://example.test", fetcher),
+      { getOrDownload: async (id) => `portraits/${id}.image` }
     );
     const characterClass = await dataSource.loadCharacter("albedo");
     const character = new Character(characterClass, characterClass, dataSource);
@@ -116,6 +117,7 @@ describe("GenshinApiClient", () => {
     expect(character.useAbility("Skill", target)).toContain("завдаючи 15 шкоди");
     expect(target.getCurrentHealth()).toBe(305);
     expect(character.getDescription()).toBe("An alchemist.");
+    expect(character.getGraphicUrl()).toBe("portraits/albedo.image");
     expect(character.getAbilities()).toHaveProperty("Skill");
     expect(character.equipItem(weaponName)).toContain("збільшуючи силу на 4");
     expect(character.getInfo()).toContain("Harbinger of Dawn");

@@ -4,6 +4,10 @@ import {
   ItemConfig,
 } from "../../core/characters/CharacterDataSource";
 import { GenshinApiClient } from "./GenshinApiClient";
+import {
+  CharacterPortraitCache,
+  PortraitCache,
+} from "./CharacterPortraitCache";
 
 const ABILITY_MULTIPLIERS: Readonly<Record<string, number>> = {
   "normal attack": 0.5,
@@ -25,11 +29,16 @@ function getWeaponBonus(baseAttack: number): number {
 
 export class GenshinApiDataSource implements CharacterDataSource {
   private readonly api: GenshinApiClient;
+  private readonly portraitCache: PortraitCache;
   private readonly apiCharacters: Record<string, CharacterClassConfig> = {};
   private readonly apiWeapons: Record<string, ItemConfig> = {};
 
-  constructor(api: GenshinApiClient) {
+  constructor(
+    api: GenshinApiClient,
+    portraitCache: PortraitCache = new CharacterPortraitCache()
+  ) {
     this.api = api;
+    this.portraitCache = portraitCache;
   }
 
   public getCharactersData(): Readonly<Record<string, CharacterClassConfig>> {
@@ -50,6 +59,10 @@ export class GenshinApiDataSource implements CharacterDataSource {
 
   public async loadCharacter(id: string): Promise<string> {
     const character = await this.api.getCharacter(id);
+    const graphicUrl = await this.portraitCache.getOrDownload(
+      id,
+      `${this.api.getBaseUrl()}/characters/${encodeURIComponent(id)}/card`
+    );
     const abilityDescriptions: Record<string, string> = {};
     const abilities: CharacterClassConfig["abilities"] = {};
 
@@ -78,7 +91,7 @@ export class GenshinApiDataSource implements CharacterDataSource {
       abilities,
       description: character.description,
       abilityDescriptions,
-      graphicUrl: `${this.api.getBaseUrl()}/characters/${encodeURIComponent(id)}/card`,
+      graphicUrl,
     };
     return character.name;
   }

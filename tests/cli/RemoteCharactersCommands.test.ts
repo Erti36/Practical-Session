@@ -68,7 +68,8 @@ describe("Remote character commands", () => {
       });
     };
     const apiDataSource = new GenshinApiDataSource(
-      new GenshinApiClient("https://example.test", fetcher)
+      new GenshinApiClient("https://example.test", fetcher),
+      { getOrDownload: async (id) => `portraits/${id}.image` }
     );
     const io = new FakeCommandIO();
     let battleRoster: string[] = [];
