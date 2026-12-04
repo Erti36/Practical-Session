@@ -1,3 +1,4 @@
+```text
 scr/
 ├── cli/                            # Команди та взаємодія з користувачем
 │   ├── CommandIO.ts                # Контракт вводу/виводу команд
@@ -39,11 +40,13 @@ tests/
 └── cli/
     ├── RemoteCharactersCommands.test.ts # API-команди персонажів
     └── TextCommands.test.ts        # Тести команд текстового редактора
+```
 
 Тести написані на Jest і запускаються командою npm test.
 
 Запуск:
-(npm i)                              # Библиотеки
+```bash
+npm i                              # Библиотеки
 ts-node scr/main.ts --text
 ts-node scr/main.ts --chars
 ts-node scr/main.ts --battle
@@ -52,6 +55,7 @@ npm run build
 npm start
 npm test                             # Jest unit test
 npm test -- --coverage               # Jest unit test (coverage report)
+```
 
 У режимі `--chars` команди `characters` і `weapons` показують дані Genshin API, `create` створює персонажа за його ID, `equip` екіпірує зброєю, а `show <ім'я>` виводить структурований профіль. Команда `battle` пропонує вибрати учасників серед персонажів, створених у поточному сеансі. 
 Режим `--battle` завантажує вибраних за ID персонажів безпосередньо з API, дозволяє вибрати для кожного зброю й запускає покроковий бій. У бою команди `turn`, `status`, `history`, `save` і `load` виконують хід, показують стан/історію та працюють зі збереженням `game-state/game.json`. Після кожного успішного ходу стан зберігається автоматично.
