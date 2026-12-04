@@ -91,7 +91,7 @@ npm run gui
 
 ## 9. Збирання та розгортання
 
-Windows x64 інсталятор NSIS збирається командою `npm run package:win`. Скрипт компілює Electron main process у `dist-desktop/`, після чого electron-builder пакує main process, renderer/preload-файли та Electron runtime у `release/Genshin Battle-1.0.0-Setup.exe`. На комп'ютері користувача не потрібні Node.js або окремо встановлений Electron; для завантаження каталогу та портретів потрібне інтернет-з'єднання.
+Windows x64 інсталятор NSIS збирається командою `npm run package:win`. Скрипт компілює Electron main process у `dist-desktop/`, після чого electron-builder пакує main process, renderer/preload-файли та Electron runtime у `release/Genshin Battle-1.0.1-Setup.exe`. На комп'ютері користувача не потрібні Node.js або окремо встановлений Electron; для завантаження каталогу та портретів потрібне інтернет-з'єднання.
 
 У development режимі GUI використовує файли з каталогу проєкту, а збереження й кеш портретів залишаються у `game-state/`. У зібраному застосунку ресурси читаються з пакета застосунку, а збереження та кеш записуються до `app.getPath("userData")`, щоб оновлення чи видалення програми не вимагало запису у захищену папку встановлення.
 

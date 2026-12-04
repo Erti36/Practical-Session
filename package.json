@@ -1,13 +1,13 @@
 {
   "name": "oop-typescript-practical-work",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "main": "dist-desktop/desktop/main.js",
   "scripts": {
     "build": "tsc --noEmit",
     "build:desktop": "tsc -p tsconfig.desktop.json",
     "gui": "npm run build:desktop && electron .",
-    "package:win": "npm run build:desktop && electron-builder --win nsis --x64",
+    "package:win": "npm run build:desktop && electron-builder --win nsis --x64 --publish never",
     "start": "ts-node scr/main.ts",
     "test": "jest --runInBand"
   },
