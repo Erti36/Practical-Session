@@ -10,6 +10,6 @@
     "isolatedModules": true,
     "types": ["node", "jest"]
   },
-  "include": ["scr/**/*.ts", "tests/**/*.ts"],
+  "include": ["scr/**/*.ts", "tests/**/*.ts", "desktop/renderer.d.ts"],
   "exclude": ["node_modules"]
 }

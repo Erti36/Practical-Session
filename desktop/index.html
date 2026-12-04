@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8">
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' file: data:; style-src 'self'; script-src 'self';"
+    >
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Персонажі та битва</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="На початок"><span class="brand-mark">✦</span> ТЕЙВАТ <span class="brand-sub">/ ARCHIVE</span></a>
+      <div class="topbar-note"><span class="live-dot"></span> GENSHIN API · DESKTOP</div>
+    </header>
+    <main>
+      <section class="hero">
+        <p class="eyebrow">ПРАКТИЧНЕ ЗАНЯТТЯ 16 · ГРАФІЧНИЙ ІНТЕРФЕЙС</p>
+        <h1>Світ персонажів,<br><span>твоя історія.</span></h1>
+        <p class="hero-copy">Досліджуй архів героїв і випробуй їх у покроковій битві.</p>
+      </section>
+      <nav class="tabs" aria-label="Розділи застосунку">
+        <button class="tab active" data-tab="catalog"><span>01</span> Архів персонажів</button>
+        <button class="tab" data-tab="game"><span>02</span> Покрокова гра</button>
+        <div class="tab-rule"></div>
+      </nav>
+      <section id="catalog-panel" class="panel active">
+        <div class="section-heading">
+          <div><p class="eyebrow">GENSHIN IMPACT · DATABASE</p><h2>Архів персонажів</h2></div>
+          <div class="catalog-tools">
+            <label class="search"><span>⌕</span><input id="search" type="search" placeholder="Знайти персонажа..." aria-label="Знайти персонажа"></label>
+            <button id="refresh-catalog" class="button button-outline">Оновити архів</button>
+          </div>
+        </div>
+        <p id="catalog-status" class="status-line" role="status">Натисніть «Оновити архів», щоб завантажити персонажів із сервера.</p>
+        <div id="catalog" class="card-grid" aria-live="polite"></div>
+      </section>
+      <section id="game-panel" class="panel">
+        <div class="section-heading">
+          <div><p class="eyebrow">TURN-BASED COMBAT</p><h2>Покрокова гра</h2></div>
+          <div class="game-actions">
+            <button id="load-game" class="button button-outline">Завантажити сейв</button>
+            <button id="save-game" class="button button-outline" disabled>Зберегти гру</button>
+          </div>
+        </div>
+        <p class="game-hint">Обери персонажів в архіві та натисни «Почати битву». Для продовження попередньої гри завантаж сейв.</p>
+        <div class="battle-layout">
+          <aside class="battle-side">
+            <div class="side-heading"><span class="eyebrow">БІЙЦІ</span><span id="fighter-count" class="count">0</span></div>
+            <div id="fighters" class="fighters"><p class="muted">Персонажів ще не обрано.</p></div>
+            <button id="start-game" class="button button-primary" disabled>Почати битву <span>→</span></button>
+            <div class="turn-form">
+              <p class="eyebrow">НАСТУПНИЙ ХІД</p>
+              <label>Персонаж<select id="attacker" disabled></select></label>
+              <label>Ціль<select id="target" disabled></select></label>
+              <label>Здібність<select id="ability" disabled></select></label>
+              <button id="perform-turn" class="button button-primary" disabled>Виконати хід <span>→</span></button>
+            </div>
+          </aside>
+          <section class="battle-main">
+            <div class="side-heading"><span class="eyebrow">ХІД БИТВИ</span><span id="game-state-label" class="muted">Очікування</span></div>
+            <pre id="battle-log" class="battle-log" aria-live="polite">Ласкаво просимо до бойового журналу.
+
+Обери персонажів в архіві, щоб почати.</pre>
+            <div id="character-status" class="character-status"></div>
+          </section>
+        </div>
+      </section>
+      <div id="toast" class="toast" role="status"></div>
+    </main>
+    <footer><span>ТЕЙВАТ / ARCHIVE</span><span>Нативний графічний інтерфейс · Electron</span></footer>
+    <script src="renderer.js"></script>
+  </body>
+</html>
