@@ -1,8 +1,10 @@
 const catalogElement = document.querySelector("#catalog");
 const catalogStatus = document.querySelector("#catalog-status");
+const catalogSummary = document.querySelector("#catalog-summary");
 const searchInput = document.querySelector("#search");
 const selectedIds = new Set();
 let cards = [];
+let catalogLoaded = false;
 let gameState;
 let toastTimer;
 
@@ -20,18 +22,33 @@ function reportError(error) {
   return message;
 }
 
+function setConnection(state, label) {
+  document.querySelector("#connection-indicator").className =
+    `connection-indicator ${state}`;
+  document.querySelector("#connection-label").textContent = label;
+}
+
 function switchTab(name) {
-  document.querySelectorAll(".tab").forEach((tab) => {
-    tab.classList.toggle("active", tab.dataset.tab === name);
+  document.querySelectorAll(".section-tab").forEach((tab) => {
+    const active = tab.dataset.tab === name;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-current", active ? "page" : "false");
   });
   document.querySelectorAll(".panel").forEach((panel) => {
-    panel.classList.toggle("active", panel.id === `${name}-panel`);
+    panel.hidden = panel.id !== `${name}-panel`;
   });
 }
 
-document.querySelectorAll(".tab").forEach((tab) => {
+document.querySelectorAll(".section-tab").forEach((tab) => {
   tab.addEventListener("click", () => switchTab(tab.dataset.tab));
 });
+
+function createEmptyState(message) {
+  const empty = document.createElement("p");
+  empty.className = "empty-state";
+  empty.textContent = message;
+  return empty;
+}
 
 function renderCatalog() {
   const query = searchInput.value.trim().toLocaleLowerCase();
@@ -42,61 +59,102 @@ function renderCatalog() {
   );
   catalogElement.replaceChildren();
 
+  if (visibleCards.length === 0) {
+    catalogElement.append(
+      createEmptyState(
+        catalogLoaded
+          ? "За цим запитом персонажів не знайдено."
+          : "Щоб отримати персонажів із сервера, завантажте каталог."
+      )
+    );
+    return;
+  }
+
   for (const card of visibleCards) {
-    const article = document.createElement("article");
-    article.className = "character-card";
+    const row = document.createElement("div");
+    row.className = "character-row";
 
     if (card.error) {
-      article.innerHTML = `<div class="card-error">Не вдалося завантажити ${escapeHtml(card.id)}<br>${escapeHtml(card.error)}</div>`;
-      catalogElement.append(article);
+      const error = document.createElement("span");
+      error.className = "character-error";
+      error.textContent = `${card.id}: ${card.error}`;
+      row.append(error);
+      catalogElement.append(row);
       continue;
     }
 
-    const portrait = card.portraitUrl
-      ? `<img class="portrait" src="${escapeHtml(card.portraitUrl)}" alt="Портрет ${escapeHtml(card.name)}">`
-      : `<div class="portrait-placeholder">✦</div>`;
+    const identity = document.createElement("div");
+    identity.className = "identity";
+    const portraitWrap = document.createElement("div");
+    portraitWrap.className = "portrait-wrap";
+    if (card.portraitUrl) {
+      const portrait = document.createElement("img");
+      portrait.className = "portrait";
+      portrait.alt = `Портрет: ${card.name}`;
+      portrait.src = card.portraitUrl;
+      portrait.addEventListener("error", () => {
+        portraitWrap.textContent = "Немає портрета";
+      }, { once: true });
+      portraitWrap.append(portrait);
+    } else {
+      portraitWrap.textContent = "Немає портрета";
+    }
+
+    const identityCopy = document.createElement("div");
+    identityCopy.className = "identity-copy";
+    const name = document.createElement("div");
+    name.className = "character-name";
+    name.textContent = card.name;
+    const id = document.createElement("div");
+    id.className = "character-id";
+    id.textContent = card.id;
+    identityCopy.append(name, id);
+    identity.append(portraitWrap, identityCopy);
+
+    const details = document.createElement("div");
+    details.className = "character-details";
+    const description = document.createElement("div");
+    description.className = "character-description";
+    description.textContent = card.description || "Опис відсутній.";
+    const abilities = document.createElement("div");
+    abilities.className = "character-abilities";
+    abilities.textContent =
+      card.abilities.map((ability) => ability.name).join(" · ") ||
+      "Здібності не вказані";
+    details.append(description, abilities);
+
+    const selectLabel = document.createElement("label");
+    selectLabel.className = "select-character";
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
     checkbox.checked = selectedIds.has(card.id);
-    checkbox.setAttribute("aria-label", `Додати ${card.name} до битви`);
+    checkbox.setAttribute("aria-label", `Додати ${card.name} до бою`);
     checkbox.addEventListener("change", () => {
       if (checkbox.checked) selectedIds.add(card.id);
       else selectedIds.delete(card.id);
       renderFighters();
     });
-
-    article.innerHTML = `
-      <div class="portrait-wrap">${portrait}<span class="card-id">${escapeHtml(card.id)}</span><label class="select-card"></label></div>
-      <div class="card-copy">
-        <div class="card-title"><h3 title="${escapeHtml(card.name)}">${escapeHtml(card.name)}</h3><span>CHARACTER</span></div>
-        <p class="card-description">${escapeHtml(card.description || "Опис відсутній.")}</p>
-        <div class="card-abilities">${escapeHtml(card.abilities.map((ability) => ability.name).join(" · ") || "Здібності не вказані")}</div>
-      </div>`;
-    article.querySelector(".select-card").append(checkbox, document.createTextNode(" До битви"));
-    catalogElement.append(article);
+    const labelText = document.createElement("span");
+    labelText.textContent = "До бою";
+    selectLabel.append(checkbox, labelText);
+    row.append(identity, details, selectLabel);
+    catalogElement.append(row);
   }
-  if (visibleCards.length === 0 && cards.length > 0) {
-    catalogElement.innerHTML = '<p class="muted">За цим запитом персонажів не знайдено.</p>';
-  }
-}
-
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  })[character]);
 }
 
 function renderFighters() {
   const container = document.querySelector("#fighters");
-  const chosen = cards.filter((card) => selectedIds.has(card.id) && !card.error);
+  const chosen = cards.filter(
+    (card) => selectedIds.has(card.id) && !card.error
+  );
   document.querySelector("#fighter-count").textContent = String(chosen.length);
   container.replaceChildren();
+
   if (chosen.length === 0) {
-    container.innerHTML = '<p class="muted">Персонажів ще не обрано.</p>';
+    const empty = document.createElement("p");
+    empty.className = "empty-inline";
+    empty.textContent = "Персонажів не вибрано. Додайте їх у каталозі.";
+    container.append(empty);
   } else {
     for (const card of chosen) {
       const row = document.createElement("div");
@@ -105,8 +163,8 @@ function renderFighters() {
       name.textContent = card.name;
       const remove = document.createElement("button");
       remove.type = "button";
-      remove.textContent = "×";
-      remove.setAttribute("aria-label", `Видалити ${card.name}`);
+      remove.textContent = "Прибрати";
+      remove.setAttribute("aria-label", `Прибрати ${card.name} з команди`);
       remove.addEventListener("click", () => {
         selectedIds.delete(card.id);
         renderFighters();
@@ -122,25 +180,48 @@ function renderFighters() {
 document.querySelector("#refresh-catalog").addEventListener("click", async () => {
   const button = document.querySelector("#refresh-catalog");
   button.disabled = true;
+  button.textContent = "Завантаження…";
+  catalogLoaded = false;
   selectedIds.clear();
-  catalogElement.replaceChildren();
-  catalogStatus.textContent = "Завантаження персонажів і портретів...";
-  const removeProgressListener = window.desktop.onCatalogProgress(({ complete, total }) => {
-    catalogStatus.textContent = `Завантажено профілів: ${complete} / ${total}`;
-  });
+  catalogElement.replaceChildren(createEmptyState("Завантаження каталогу…"));
+  catalogSummary.textContent = "Отримання персонажів та портретів.";
+  catalogStatus.textContent = "";
+  catalogStatus.classList.remove("error");
+  setConnection("loading", "Завантаження каталогу");
+  renderFighters();
+
+  const removeProgressListener = window.desktop.onCatalogProgress(
+    ({ complete, total }) => {
+      catalogStatus.textContent = `Завантажено профілів: ${complete} з ${total}`;
+    }
+  );
   try {
     cards = await window.desktop.loadCatalog();
+    catalogLoaded = true;
     const errors = cards.filter((card) => card.error).length;
+    const loadedCount = cards.length - errors;
+    catalogSummary.textContent =
+      `${cards.length} персонажів · ${loadedCount} профілів завантажено`;
     catalogStatus.textContent = errors
-      ? `Усього персонажів: ${cards.length}. Не вдалося завантажити: ${errors}. Перевірте підключення та оновіть архів.`
-      : `Усі персонажі завантажені: ${cards.length}.`;
+      ? `Не вдалося завантажити ${errors} профілів. Перевірте з’єднання та повторіть спробу.`
+      : "Каталог оновлено.";
+    catalogStatus.classList.toggle("error", errors > 0);
+    setConnection(errors ? "error" : "ready", errors ? "Є помилки API" : "API доступний");
     renderCatalog();
     renderFighters();
   } catch (error) {
+    catalogLoaded = false;
+    catalogSummary.textContent = "Каталог не завантажено.";
     catalogStatus.textContent = reportError(error);
+    catalogStatus.classList.add("error");
+    setConnection("error", "Помилка API");
+    renderCatalog();
   } finally {
     removeProgressListener();
     button.disabled = false;
+    button.textContent = catalogLoaded
+      ? "Оновити каталог"
+      : "Завантажити каталог";
   }
 });
 
@@ -174,11 +255,12 @@ function renderGameState(state) {
     item.textContent = line;
     status.append(item);
   }
+
   document.querySelector("#save-game").disabled = false;
   document.querySelector("#perform-turn").disabled = state.finished;
   document.querySelector("#game-state-label").textContent = state.finished
-    ? "Битву завершено"
-    : "Битва триває";
+    ? "Битву завершено."
+    : "Битва триває.";
 }
 
 function updateAbilities() {
@@ -197,6 +279,8 @@ document.querySelector("#attacker").addEventListener("change", updateAbilities);
 document.querySelector("#target").addEventListener("change", updateAbilities);
 
 document.querySelector("#start-game").addEventListener("click", async () => {
+  const log = document.querySelector("#battle-log");
+  log.textContent = "Створення битви…";
   try {
     const state = await window.desktop.startGame(
       cards.filter((card) => selectedIds.has(card.id)).map((card) => card.id)
@@ -208,7 +292,10 @@ document.querySelector("#start-game").addEventListener("click", async () => {
   }
 });
 
-document.querySelector("#perform-turn").addEventListener("click", async () => {
+document.querySelector("#turn-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = document.querySelector("#perform-turn");
+  button.disabled = true;
   try {
     const state = await window.desktop.performTurn({
       attacker: document.querySelector("#attacker").value,
@@ -218,6 +305,7 @@ document.querySelector("#perform-turn").addEventListener("click", async () => {
     renderGameState(state);
   } catch (error) {
     reportError(error);
+    updateAbilities();
   }
 });
 
@@ -229,25 +317,56 @@ document.querySelector("#save-game").addEventListener("click", async () => {
   }
 });
 
-document.querySelector("#load-game").addEventListener("click", async () => {
-  const button = document.querySelector("#load-game");
+document.querySelector("#load-game").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
   button.disabled = true;
+  button.textContent = "Завантаження…";
+  document.querySelector("#game-state-label").textContent =
+    "Завантаження збереження.";
   try {
     const state = await window.desktop.loadGame();
     renderGameState(state);
     switchTab("game");
-    showToast("Збережену гру завантажено.");
+    showToast("Збереження завантажено.");
   } catch (error) {
+    document.querySelector("#game-state-label").textContent =
+      "Не вдалося завантажити гру.";
     reportError(error);
   } finally {
     button.disabled = false;
+    button.textContent = "Завантажити сейв";
   }
 });
 
-window.desktop.onGameEvent(({ type, message }) => {
-  const log = document.querySelector("#battle-log");
-  if (log.textContent.startsWith("Ласкаво просимо")) log.textContent = "";
-  const prefix = type === "error" ? "ПОМИЛКА · " : type === "header" ? "\n" : "";
-  log.textContent += `${log.textContent ? "\n" : ""}${prefix}${message}`;
-  log.scrollTop = log.scrollHeight;
+if (window.desktop) {
+  window.desktop.onGameEvent(({ type, message }) => {
+    const log = document.querySelector("#battle-log");
+    if (
+      log.textContent.startsWith("Ходи та результати") ||
+      log.textContent.startsWith("Створення битви…")
+    ) {
+      log.textContent = "";
+    }
+    const cleanMessage = message.replace(/\u{1F3C6}/gu, "").trim();
+    const prefix = type === "error" ? "Помилка: " : type === "header" ? "\n" : "";
+    log.textContent += `${log.textContent ? "\n" : ""}${prefix}${cleanMessage}`;
+    log.scrollTop = log.scrollHeight;
+  });
+}
+
+document.addEventListener("keydown", (event) => {
+  if (!event.ctrlKey || event.altKey || event.metaKey) return;
+  if (event.key === "1") {
+    event.preventDefault();
+    switchTab("catalog");
+  } else if (event.key === "2") {
+    event.preventDefault();
+    switchTab("game");
+  } else if (event.key.toLocaleLowerCase() === "s" && !document.querySelector("#save-game").disabled) {
+    event.preventDefault();
+    document.querySelector("#save-game").click();
+  } else if (event.key.toLocaleLowerCase() === "f" && !document.querySelector("#catalog-panel").hidden) {
+    event.preventDefault();
+    searchInput.focus();
+  }
 });

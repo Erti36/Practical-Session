@@ -7,70 +7,123 @@
       content="default-src 'self'; img-src 'self' file: data:; style-src 'self'; script-src 'self';"
     >
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Персонажі та битва</title>
+    <title>Архів персонажів</title>
     <link rel="stylesheet" href="styles.css">
   </head>
   <body>
-    <header class="topbar">
-      <a class="brand" href="#" aria-label="На початок"><span class="brand-mark">✦</span> ТЕЙВАТ <span class="brand-sub">/ ARCHIVE</span></a>
-      <div class="topbar-note"><span class="live-dot"></span> GENSHIN API · DESKTOP</div>
+    <header class="app-header">
+      <div class="app-name">
+        <span class="app-monogram" aria-hidden="true">Т</span>
+        <span>Архів персонажів</span>
+      </div>
+      <div class="connection-state">
+        <span id="connection-indicator" class="connection-indicator"></span>
+        <span id="connection-label">API не перевірено</span>
+      </div>
     </header>
-    <main>
-      <section class="hero">
-        <p class="eyebrow">ПРАКТИЧНЕ ЗАНЯТТЯ 16 · ГРАФІЧНИЙ ІНТЕРФЕЙС</p>
-        <h1>Світ персонажів,<br><span>твоя історія.</span></h1>
-        <p class="hero-copy">Досліджуй архів героїв і випробуй їх у покроковій битві.</p>
-      </section>
-      <nav class="tabs" aria-label="Розділи застосунку">
-        <button class="tab active" data-tab="catalog"><span>01</span> Архів персонажів</button>
-        <button class="tab" data-tab="game"><span>02</span> Покрокова гра</button>
-        <div class="tab-rule"></div>
-      </nav>
-      <section id="catalog-panel" class="panel active">
-        <div class="section-heading">
-          <div><p class="eyebrow">GENSHIN IMPACT · DATABASE</p><h2>Архів персонажів</h2></div>
-          <div class="catalog-tools">
-            <label class="search"><span>⌕</span><input id="search" type="search" placeholder="Знайти персонажа..." aria-label="Знайти персонажа"></label>
-            <button id="refresh-catalog" class="button button-outline">Оновити архів</button>
-          </div>
-        </div>
-        <p id="catalog-status" class="status-line" role="status">Натисніть «Оновити архів», щоб завантажити персонажів із сервера.</p>
-        <div id="catalog" class="card-grid" aria-live="polite"></div>
-      </section>
-      <section id="game-panel" class="panel">
-        <div class="section-heading">
-          <div><p class="eyebrow">TURN-BASED COMBAT</p><h2>Покрокова гра</h2></div>
-          <div class="game-actions">
-            <button id="load-game" class="button button-outline">Завантажити сейв</button>
-            <button id="save-game" class="button button-outline" disabled>Зберегти гру</button>
-          </div>
-        </div>
-        <p class="game-hint">Обери персонажів в архіві та натисни «Почати битву». Для продовження попередньої гри завантаж сейв.</p>
-        <div class="battle-layout">
-          <aside class="battle-side">
-            <div class="side-heading"><span class="eyebrow">БІЙЦІ</span><span id="fighter-count" class="count">0</span></div>
-            <div id="fighters" class="fighters"><p class="muted">Персонажів ще не обрано.</p></div>
-            <button id="start-game" class="button button-primary" disabled>Почати битву <span>→</span></button>
-            <div class="turn-form">
-              <p class="eyebrow">НАСТУПНИЙ ХІД</p>
-              <label>Персонаж<select id="attacker" disabled></select></label>
-              <label>Ціль<select id="target" disabled></select></label>
-              <label>Здібність<select id="ability" disabled></select></label>
-              <button id="perform-turn" class="button button-primary" disabled>Виконати хід <span>→</span></button>
-            </div>
-          </aside>
-          <section class="battle-main">
-            <div class="side-heading"><span class="eyebrow">ХІД БИТВИ</span><span id="game-state-label" class="muted">Очікування</span></div>
-            <pre id="battle-log" class="battle-log" aria-live="polite">Ласкаво просимо до бойового журналу.
 
-Обери персонажів в архіві, щоб почати.</pre>
-            <div id="character-status" class="character-status"></div>
+    <nav class="section-nav" aria-label="Розділи застосунку">
+      <button class="section-tab active" type="button" data-tab="catalog" aria-controls="catalog-panel">
+        Каталог <kbd>Ctrl 1</kbd>
+      </button>
+      <button class="section-tab" type="button" data-tab="game" aria-controls="game-panel">
+        Битва <kbd>Ctrl 2</kbd>
+      </button>
+    </nav>
+
+    <main class="workspace">
+      <section id="catalog-panel" class="panel catalog-panel active" aria-labelledby="catalog-title">
+        <div class="page-toolbar">
+          <div class="page-title">
+            <h1 id="catalog-title">Каталог</h1>
+            <p id="catalog-summary" class="secondary-text">Каталог ще не завантажено.</p>
+          </div>
+          <div class="catalog-tools">
+            <label class="search-field">
+              <span>Пошук</span>
+              <input id="search" type="search" placeholder="Ім’я або опис" aria-label="Пошук персонажів">
+            </label>
+            <button id="refresh-catalog" class="button button-primary" type="button">
+              Завантажити каталог
+            </button>
+          </div>
+        </div>
+
+        <div class="list-heading" aria-hidden="true">
+          <span>Персонаж</span>
+          <span>Опис і здібності</span>
+          <span>До бою</span>
+        </div>
+        <div id="catalog" class="character-list" aria-live="polite">
+          <p class="empty-state">Щоб отримати персонажів із сервера, завантажте каталог.</p>
+        </div>
+        <div id="catalog-status" class="panel-status" role="status"></div>
+      </section>
+
+      <section id="game-panel" class="panel game-panel" aria-labelledby="game-title" hidden>
+        <div class="page-toolbar">
+          <div class="page-title">
+            <h1 id="game-title">Битва</h1>
+            <p id="game-state-label" class="secondary-text">Гру не розпочато.</p>
+          </div>
+          <div class="game-tools">
+            <button id="load-game" class="button button-secondary" type="button">Завантажити сейв</button>
+            <button id="save-game" class="button button-secondary" type="button" disabled>
+              Зберегти <kbd>Ctrl S</kbd>
+            </button>
+          </div>
+        </div>
+
+        <div class="battle-layout">
+          <aside class="battle-controls" aria-label="Керування битвою">
+            <div class="subsection-heading">
+              <h2>Учасники</h2>
+              <span id="fighter-count" class="count">0</span>
+            </div>
+            <div id="fighters" class="fighters">
+              <p class="empty-inline">Персонажів не вибрано. Додайте їх у каталозі.</p>
+            </div>
+            <button id="start-game" class="button button-primary start-button" type="button" disabled>
+              Почати битву
+            </button>
+
+            <form id="turn-form" class="turn-form">
+              <h2>Наступний хід</h2>
+              <label>
+                Персонаж
+                <select id="attacker" disabled></select>
+              </label>
+              <label>
+                Ціль
+                <select id="target" disabled></select>
+              </label>
+              <label>
+                Здібність
+                <select id="ability" disabled></select>
+              </label>
+              <button id="perform-turn" class="button button-primary" type="submit" disabled>
+                Виконати хід
+              </button>
+            </form>
+          </aside>
+
+          <section class="battle-output" aria-labelledby="log-title">
+            <div class="subsection-heading">
+              <h2 id="log-title">Журнал бою</h2>
+            </div>
+            <pre id="battle-log" class="battle-log" aria-live="polite">Ходи та результати битви з’являться тут.</pre>
+            <div id="character-status" class="character-status" aria-label="Стан персонажів"></div>
           </section>
         </div>
       </section>
-      <div id="toast" class="toast" role="status"></div>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
     </main>
-    <footer><span>ТЕЙВАТ / ARCHIVE</span><span>Нативний графічний інтерфейс · Electron</span></footer>
+
+    <footer class="app-footer">
+      <span>Genshin API</span>
+      <span>Ctrl 1 — каталог&nbsp;&nbsp; Ctrl 2 — битва&nbsp;&nbsp; Ctrl F — пошук&nbsp;&nbsp; Ctrl S — зберегти</span>
+    </footer>
     <script src="renderer.js"></script>
   </body>
 </html>
