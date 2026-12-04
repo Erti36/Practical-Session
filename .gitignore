@@ -2,3 +2,4 @@ node_modules/
 game-state/
 coverage/
 dist-desktop/
+release/

@@ -5,6 +5,7 @@ import { Character } from "../scr/core/characters/Character";
 import { Game, GameSnapshot } from "../scr/core/characters/Game";
 import { Display } from "../scr/core/ports/Display";
 import { DataManager } from "../scr/infra/data/DataManager";
+import { CharacterPortraitCache } from "../scr/infra/webapi/CharacterPortraitCache";
 import { GenshinApiClient } from "../scr/infra/webapi/GenshinApiClient";
 import { GenshinApiDataSource } from "../scr/infra/webapi/GenshinApiDataSource";
 
@@ -18,9 +19,18 @@ interface CharacterCard {
 }
 
 const dataManager = new DataManager();
-const dataSource = new GenshinApiDataSource(new GenshinApiClient());
+const appDirectory = app.getAppPath();
+const appDataDirectory = app.isPackaged
+  ? app.getPath("userData")
+  : process.cwd();
+const dataSource = new GenshinApiDataSource(
+  new GenshinApiClient(),
+  new CharacterPortraitCache(
+    path.join(appDataDirectory, "game-state", "portraits")
+  )
+);
 const charactersById = new Map<string, Character>();
-const gameFile = path.join(process.cwd(), "game-state", "game.json");
+const gameFile = path.join(appDataDirectory, "game-state", "game.json");
 let window: BrowserWindow | undefined;
 let currentGame: Game | undefined;
 
@@ -42,13 +52,13 @@ function createWindow(): void {
     minHeight: 620,
     backgroundColor: "#11131a",
     webPreferences: {
-      preload: path.join(process.cwd(), "desktop", "preload.js"),
+      preload: path.join(appDirectory, "desktop", "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
     },
   });
-  void window.loadFile(path.join(process.cwd(), "desktop", "index.html"));
+  void window.loadFile(path.join(appDirectory, "desktop", "index.html"));
   window.on("closed", () => {
     window = undefined;
   });
