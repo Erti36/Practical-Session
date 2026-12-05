@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - practical-17-deployment
+      - practical-18-finalization
     tags:
       - "v*"
   workflow_dispatch:
